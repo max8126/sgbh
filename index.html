@@ -760,6 +760,27 @@
             color: #27ae60;
             border: 1px solid #c3e6cb;
         }
+        /* 逐级花费参考表 */
+        .step-cost { margin-top: 16px; }
+        .step-hint { font-size: var(--font-size-xs); color: var(--text-tertiary); margin-bottom: 8px; }
+        .step-details { margin-top: 8px; }
+        .step-details summary {
+            cursor: pointer;
+            font-size: var(--font-size-sm);
+            font-weight: 600;
+            color: var(--text-secondary);
+            padding: 6px 0;
+        }
+        .step-scroll { max-height: 420px; overflow: auto; border: 1px solid var(--border-color); border-radius: var(--radius-sm); }
+        .step-table { width: 100%; border-collapse: collapse; font-size: var(--font-size-xs); white-space: nowrap; }
+        .step-table th, .step-table td { padding: 5px 6px; text-align: right; }
+        .step-table th:first-child, .step-table td:first-child { text-align: left; }
+        .step-table th { position: sticky; top: 0; background: var(--bg-secondary, #f4f5f8); color: var(--text-tertiary); font-weight: 600; }
+        .step-table td.coin { font-weight: 700; color: var(--text-primary); }
+        .step-table td.cum { color: var(--text-tertiary); }
+        .step-table tr.tier-start td { border-top: 1px solid var(--border-color); }
+        .step-table tr:nth-child(even) td { background: rgba(0,0,0,0.02); }
+
         .mrc-action.limit-short {
             margin-top: 6px;
             background: #fff8e6;
@@ -964,6 +985,20 @@
                         <p style="color: var(--text-secondary); text-align: center;">请选择升级目标，结果将自动显示</p>
                     </div>
                 </div>
+            </div>
+
+            <!-- 逐级花费参考表：每升 1 级折合多少活动币（按 单价÷每包 计，不扣库存） -->
+            <div class="materials-input step-cost">
+                <div class="section-title">📈 逐级花费（折合活动币）</div>
+                <div class="step-hint">按「材料售价」的 单价÷每包 折算每个材料的价格，不扣除已拥有材料、不受限购影响。</div>
+                <details class="step-details">
+                    <summary>⚔️ 神兵 绿1 → 橙30</summary>
+                    <div class="step-scroll" id="step-cost-weapon"></div>
+                </details>
+                <details class="step-details">
+                    <summary>🟢 玉石 1 → 20（每件神兵 4 颗合计）</summary>
+                    <div class="step-scroll" id="step-cost-jade"></div>
+                </details>
             </div>
         </div>
     </div>
@@ -1458,6 +1493,7 @@
 
     // ========== 计算总需求 ==========
     function calculateTotal() {
+        renderStepCosts();
         const totalCoin = parseInt(document.getElementById('total-activity-coin').value) || 0;
 
         // ---- 神兵：逐单位累计各材料需求 ----
@@ -1654,6 +1690,51 @@
             : `<span class="totals-bad">不足 ${formatNumber(Math.abs(coinSurplus))} ❌</span>`;
         const limitHTML = limitShort.length > 0 ? `　<span class="totals-bad">🚫 限购缺料</span>` : '';
         setTotalsBar(`<span class="totals-cost">💰 花费 ${formatNumber(totalCost)}</span>　${surplusHTML}${limitHTML}`);
+    }
+
+    // ---- 逐级花费参考表 ----
+    // 每个材料的折合单价 = 礼包单价 ÷ 每包数量（允许小数，逐级相加 = 区间总价）
+    function unitPrice(m) {
+        const pkgSize = parseInt(document.getElementById(`pkgsize-${m.key}`).value) || 1;
+        const pkgPrice = parseInt(document.getElementById(`pkgprice-${m.key}`).value) || 0;
+        return pkgPrice / pkgSize;
+    }
+    function formatCoin(n) {
+        return n.toLocaleString('en-US', { maximumFractionDigits: 1 });
+    }
+    // steps: [{ label, qty:{key:数量}, tierStart }]；mult = 每步材料乘数（玉石 ×4）
+    function stepTableHTML(mats, steps, mult) {
+        const prices = mats.map(unitPrice);
+        let cum = 0;
+        const rows = steps.map(s => {
+            const coin = mats.reduce((sum, m, i) => sum + (s.qty[m.key] || 0) * mult * prices[i], 0);
+            cum += coin;
+            const cells = mats.map(m => `<td>${formatNumber((s.qty[m.key] || 0) * mult)}</td>`).join('');
+            // 活动币 / 累计 紧跟在「升级」后：手机上表格横向滚动时仍能直接看到
+            return `<tr${s.tierStart ? ' class="tier-start"' : ''}><td>${s.label}</td><td class="coin">${formatCoin(coin)}</td><td class="cum">${formatCoin(cum)}</td>${cells}</tr>`;
+        }).join('');
+        const head = mats.map(m => `<th>${m.icon}${m.name}</th>`).join('');
+        return `<table class="step-table"><thead><tr><th>升级</th><th>活动币</th><th>累计</th>${head}</tr></thead><tbody>${rows}</tbody></table>`;
+    }
+    function renderStepCosts() {
+        // 神兵：cost[lv] = 从 lv-1 升到 lv 的消耗；按颜色分段画分隔线
+        const tier = lv => levelNameMap[lv].charAt(0);
+        const weaponSteps = [];
+        for (let lv = 2; lv <= MAX_LEVEL; lv++) {
+            const qty = {};
+            MATERIALS.forEach(m => { qty[m.key] = m.cost[lv] || 0; });
+            weaponSteps.push({ label: `${levelNameMap[lv - 1]}→${levelNameMap[lv]}`, qty, tierStart: lv > 2 && tier(lv - 1) !== tier(lv - 2) });
+        }
+        document.getElementById('step-cost-weapon').innerHTML = stepTableHTML(MATERIALS, weaponSteps, 1);
+
+        // 玉石：每 5 阶一段（消耗曲线按 5 阶分段）
+        const jadeSteps = [];
+        for (let lv = 2; lv <= JADE_MAX_LEVEL; lv++) {
+            const qty = {};
+            JADE_MATERIALS.forEach(m => { qty[m.key] = m.cost[lv] || 0; });
+            jadeSteps.push({ label: `${lv - 1}→${lv}`, qty, tierStart: lv > 2 && (lv - 1) % 5 === 1 });
+        }
+        document.getElementById('step-cost-jade').innerHTML = stepTableHTML(JADE_MATERIALS, jadeSteps, JADE_SLOTS_PER_UNIT);
     }
 
     // 单种材料的购买方案：缺口 → 需购礼包数（受「剩余可购」限制）→ 花费；买满后仍缺的数量 = unbuyable
