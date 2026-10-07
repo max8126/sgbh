@@ -519,6 +519,10 @@
             color: var(--text-primary);
         }
         .pkg-field input:focus { outline: none; border-color: var(--primary-color); }
+        /* 隐藏数字输入的上下箭头：否则会占掉约 15px，5 位数显示不全 */
+        .pkg-field input { -moz-appearance: textfield; appearance: textfield; }
+        .pkg-field input::-webkit-inner-spin-button,
+        .pkg-field input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 
         /* 实时汇总条（移动端固定条；桌面端隐藏） */
         .totals-bar {
@@ -971,6 +975,20 @@
                     <input type="number" id="total-activity-coin" min="0" value="0" placeholder="输入可用活动币数量">
                 </div>
             </div>
+
+            <!-- 逐级花费参考表：每升 1 级折合多少活动币（按 单价÷每包 计，不扣库存） -->
+            <div class="materials-input step-cost">
+                <div class="section-title">📈 逐级花费（折合活动币）</div>
+                <div class="step-hint">按上方「材料售价」的 单价÷每包 折算每个材料的价格，不扣除已拥有材料、不受限购影响。</div>
+                <details class="step-details">
+                    <summary>⚔️ 神兵 绿1 → 橙30</summary>
+                    <div class="step-scroll" id="step-cost-weapon"></div>
+                </details>
+                <details class="step-details">
+                    <summary>🟢 玉石 1 → 20（每件神兵 4 颗合计）</summary>
+                    <div class="step-scroll" id="step-cost-jade"></div>
+                </details>
+            </div>
         </div>
 
         <!-- 右栏：结果区（桌面端常驻可见，移动端在底部） -->
@@ -985,20 +1003,6 @@
                         <p style="color: var(--text-secondary); text-align: center;">请选择升级目标，结果将自动显示</p>
                     </div>
                 </div>
-            </div>
-
-            <!-- 逐级花费参考表：每升 1 级折合多少活动币（按 单价÷每包 计，不扣库存） -->
-            <div class="materials-input step-cost">
-                <div class="section-title">📈 逐级花费（折合活动币）</div>
-                <div class="step-hint">按「材料售价」的 单价÷每包 折算每个材料的价格，不扣除已拥有材料、不受限购影响。</div>
-                <details class="step-details">
-                    <summary>⚔️ 神兵 绿1 → 橙30</summary>
-                    <div class="step-scroll" id="step-cost-weapon"></div>
-                </details>
-                <details class="step-details">
-                    <summary>🟢 玉石 1 → 20（每件神兵 4 颗合计）</summary>
-                    <div class="step-scroll" id="step-cost-jade"></div>
-                </details>
             </div>
         </div>
     </div>
@@ -1755,10 +1759,11 @@
         let html = '';
         if (r.packages > 0) {
             const capNote = r.limit !== Infinity ? `，限购 ${r.limit}` : '';
-            html += `<div class="mrc-action need-buy">⚠️ 需购买 <strong>${r.packages}</strong> 个礼包（${r.pkgSize}个/包${capNote}）</div>`;
+            // 文字包在单个 span 内：.mrc-action 是 flex，裸文字会被拆成多段挤压换行
+            html += `<div class="mrc-action need-buy"><span>⚠️ 需购买 <strong>${r.packages}</strong> 个礼包（${r.pkgSize}个/包${capNote}）</span></div>`;
         }
         if (r.unbuyable > 0) {
-            html += `<div class="mrc-action limit-short">🚫 限购不足：买满后仍缺 <strong>${formatNumber(r.unbuyable)}</strong></div>`;
+            html += `<div class="mrc-action limit-short"><span>🚫 限购不足：买满后仍缺 <strong>${formatNumber(r.unbuyable)}</strong></span></div>`;
         }
         return html;
     }
