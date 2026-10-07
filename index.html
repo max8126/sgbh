@@ -796,6 +796,8 @@
             color: var(--text-secondary);
         }
         .plan-footer strong { color: var(--text-primary); }
+        .plan-footer { flex-wrap: wrap; }
+        .plan-actions { display: flex; gap: 6px; margin-left: auto; }
         .plan-reset {
             flex: 0 0 auto;
             font-size: var(--font-size-xs);
@@ -1026,7 +1028,10 @@
                 </div>
                 <div class="plan-footer">
                     <span id="plan-total"></span>
-                    <button type="button" id="plan-reset" class="plan-reset">↺ 全部按建议</button>
+                    <span class="plan-actions">
+                        <button type="button" id="plan-adopt" class="plan-reset" title="把每种材料的建议数量填入计划">✓ 全部采用建议</button>
+                        <button type="button" id="plan-clear" class="plan-reset" title="清空所有计划，恢复跟随建议">✕ 清空计划</button>
+                    </span>
                 </div>
             </div>
 
@@ -1352,14 +1357,21 @@
         container.addEventListener('change', onFieldChange);
         container.addEventListener('input', onFieldChange);
         document.querySelectorAll('.js-reset').forEach(b => b.addEventListener('click', resetState));
-        // 购买计划：点「建议」把建议数量填入计划；「全部按建议」清空所有计划
+        // 购买计划：点「建议」把该材料的建议数量填入计划；「全部采用建议」填入全部；「清空计划」恢复跟随建议
         container.addEventListener('click', e => {
             const btn = e.target.closest('.plan-suggest');
             if (!btn) return;
             document.getElementById(`pkgplan-${btn.dataset.key}`).value = btn.dataset.suggested;
             onFieldChange();
         });
-        document.getElementById('plan-reset').addEventListener('click', () => {
+        document.getElementById('plan-adopt').addEventListener('click', () => {
+            // 建议为 0 的材料保持留空（跟随建议），免得以后新增升级目标时被锁定为 0
+            document.querySelectorAll('.plan-suggest').forEach(btn => {
+                if (btn.dataset.suggested !== '0') document.getElementById(`pkgplan-${btn.dataset.key}`).value = btn.dataset.suggested;
+            });
+            onFieldChange();
+        });
+        document.getElementById('plan-clear').addEventListener('click', () => {
             document.querySelectorAll('[id^="pkgplan-"]').forEach(el => { el.value = ''; });
             onFieldChange();
         });
