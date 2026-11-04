@@ -741,6 +741,16 @@
             cursor: pointer;
         }
 
+        /* 性价比推荐表：复用 .res-table；可负担的步骤左侧标绿 */
+        .eff-section { margin-top: var(--spacing-md); padding-top: var(--spacing-sm); border-top: 1px solid var(--bg-tertiary); }
+        .eff-table td.rt-name { box-shadow: inset 3px 0 0 var(--bg-tertiary); font-weight: 500; }
+        .eff-table tr.afford td.rt-name { box-shadow: inset 3px 0 0 var(--secondary-color); }
+        .eff-table td.rt-ratio { font-weight: 700; }
+        .eff-table td.rt-cum { color: var(--text-tertiary); }
+        .eff-table .rt-path { color: var(--text-secondary); margin-left: 4px; }
+        .eff-summary { margin-top: 6px; font-size: var(--font-size-xs); color: var(--text-secondary); }
+        .eff-summary strong { color: var(--text-primary); }
+
         /* 逐级花费参考表 */
         .step-cost { margin-top: 16px; }
         .step-hint { font-size: var(--font-size-xs); color: var(--text-tertiary); margin-bottom: 8px; }
@@ -981,6 +991,13 @@
                         <p style="color: var(--text-secondary); text-align: center;">请选择升级目标，结果将自动显示</p>
                     </div>
                 </div>
+
+                <!-- 性价比：按当前等级推荐升级顺序（每次挑每万战力花费最低的一步） -->
+                <div class="result-item eff-section">
+                    <h4>📈 性价比 · 推荐升级顺序</h4>
+                    <div class="step-hint">从各件当前等级出发，每次挑「每万战力花费」最低的一步。神兵每级 +40,000 战力；玉石每颗 ≤10 阶 +25,000、之后 +37,500（4 颗一起算）。按材料售价折算，不扣库存。</div>
+                    <div id="efficiency"></div>
+                </div>
             </div>
         </div>
     </div>
@@ -1136,6 +1153,15 @@
         { key: 'zhuoyudao', name: '琢玉刀', icon: '🔪', defaultPkgSize: 1, defaultPkgPrice: 75,
           cost: jadeCost([4,6,8,10,12,16,20,30,40,60,100,140,180,220,240,240,260,260,280]) },
     ];
+
+    /* =====================================================================
+       每升 1 级的战力收益（游戏内截图核实，2026-11）
+       · 神兵：6 件相同，每级 攻击 / 防御 各 +1.5%、战力 +40,000（绿5 / 紫10 / 橙1 / 橙2 均核实）
+       · 玉石：每颗 升到 ≤10 阶 +1%（战力 +25,000）；升到 11 阶起 +1.5%（+37,500）。战力 = 25,000 × 属性%
+       ===================================================================== */
+    const WEAPON_STEP_POWER = 40000;
+    function jadeStepPower(toLevel) { return toLevel <= 10 ? 25000 : 37500; }   // 单颗
+    const EFF_STEPS = 15;   // 推荐表显示的步数
 
     // ========== 界面生成 ==========
     // 生成兵种切换标签
@@ -1503,6 +1529,7 @@
     function calculateTotal() {
         renderStepCosts();
         const totalCoin = parseInt(document.getElementById('total-activity-coin').value) || 0;
+        renderEfficiency(totalCoin);
 
         // ---- 神兵：逐单位累计各材料需求 ----
         const totals = {};
@@ -1676,6 +1703,67 @@
             jadeSteps.push({ label: `${lv - 1}→${lv}`, qty, tierStart: lv > 2 && (lv - 1) % 5 === 1 });
         }
         document.getElementById('step-cost-jade').innerHTML = stepTableHTML(JADE_MATERIALS, jadeSteps, JADE_SLOTS_PER_UNIT);
+    }
+
+    // ---- 性价比：推荐升级顺序 ----
+    // 每件装备（神兵 / 玉石×4）从当前等级出发；每次挑「花费 ÷ 战力」最低的下一步，推进该装备后重复。
+    // 收益每级固定、花费逐级上升，所以这个贪心顺序就是最优顺序。
+    function renderEfficiency(totalCoin) {
+        const wPrice = MATERIALS.map(unitPrice), jPrice = JADE_MATERIALS.map(unitPrice);
+        const gears = [];
+        let unset = 0;
+        UNITS.forEach(u => {
+            const w = parseInt(document.getElementById(`current-level-${u.id}`).value);
+            if (w) gears.push({ name: u.name, kind: 'w', lv: w, max: MAX_LEVEL }); else unset++;
+            const j = parseInt(document.getElementById(`jade-current-${u.id}`).value);
+            if (j) gears.push({ name: u.name, kind: 'j', lv: j, max: JADE_MAX_LEVEL }); else unset++;
+        });
+        const nextStep = g => {
+            const to = g.lv + 1;
+            if (g.kind === 'w') {
+                const cost = MATERIALS.reduce((sum, m, i) => sum + (m.cost[to] || 0) * wPrice[i], 0);
+                return { cost, power: WEAPON_STEP_POWER, path: `⚔️${levelNameMap[g.lv]}→${levelNameMap[to]}` };
+            }
+            const cost = JADE_MATERIALS.reduce((sum, m, i) => sum + (m.cost[to] || 0) * JADE_SLOTS_PER_UNIT * jPrice[i], 0);
+            return { cost, power: jadeStepPower(to) * JADE_SLOTS_PER_UNIT, path: `🟢×${JADE_SLOTS_PER_UNIT} ${g.lv}→${to}` };
+        };
+        const el = document.getElementById('efficiency');
+        if (gears.length === 0) {
+            el.innerHTML = '<p class="eff-summary">设定各件神兵 / 玉石的「当前等级」后，这里会推荐升级顺序。</p>';
+            return;
+        }
+
+        const rows = [];
+        let cumCost = 0, cumPower = 0, affordSteps = 0, affordPower = 0;
+        // 显示前 EFF_STEPS 步；有预算时继续模拟直到花完，统计预算内可完成的总步数 / 战力
+        for (let k = 0; k < EFF_STEPS || (totalCoin > 0 && cumCost <= totalCoin); k++) {
+            let best = null, bestStep = null;
+            gears.forEach(g => {
+                if (g.lv >= g.max) return;
+                const st = nextStep(g);
+                if (!best || st.cost / st.power < bestStep.cost / bestStep.power) { best = g; bestStep = st; }
+            });
+            if (!best) break;
+            cumCost += bestStep.cost;
+            cumPower += bestStep.power;
+            const afford = totalCoin > 0 && cumCost <= totalCoin;
+            if (afford) { affordSteps = k + 1; affordPower = cumPower; }
+            if (k < EFF_STEPS) {
+                rows.push(`<tr class="${afford ? 'afford' : ''}"><td class="rt-name">${best.name}<span class="rt-path">${bestStep.path}</span></td>` +
+                    `<td>${formatCoin(bestStep.cost)}</td><td class="rt-ratio">${formatCoin(bestStep.cost / bestStep.power * 10000)}</td><td class="rt-cum">${formatCoin(cumCost)}</td></tr>`);
+            }
+            best.lv++;
+        }
+
+        const summary = totalCoin > 0
+            ? `可用 <strong>${formatNumber(totalCoin)}</strong> 币：按此顺序可完成 <strong>${affordSteps}</strong> 步${affordSteps > EFF_STEPS ? `（表中只列前 ${EFF_STEPS} 步）` : '（绿色标记）'}，战力 <strong>+${formatNumber(affordPower)}</strong>`
+            : '填写「可用活动币」后，会标出买得起的步骤。';
+        el.innerHTML = `
+            <table class="res-table eff-table">
+                <thead><tr><th>升级</th><th>花费</th><th>每万战力</th><th>累计</th></tr></thead>
+                <tbody>${rows.join('')}</tbody>
+            </table>
+            <div class="eff-summary">${summary}${unset > 0 ? `　·　${unset} 项未设当前等级，未参与排序` : ''}</div>`;
     }
 
     // 单种材料的购买方案
