@@ -660,7 +660,7 @@
         }
 
         .result-item {
-            margin-bottom: var(--spacing-lg);
+            margin-bottom: var(--spacing-md);
         }
         .result-item:last-child {
             margin-bottom: 0;
@@ -669,101 +669,33 @@
         .result-item h4 {
             font-size: var(--font-size-md);
             font-weight: 600;
-            margin-bottom: var(--spacing-md);
+            margin-bottom: var(--spacing-sm);
             color: #2c3e50;
             display: flex;
             align-items: center;
             gap: 6px;
         }
 
-        /* 材料卡片行 */
-        .material-cards {
-            display: flex;
-            flex-direction: column;
-            gap: var(--spacing-md);
-        }
-
-        .material-result-card {
-            background: var(--bg-secondary);
-            border-radius: var(--radius-md);
-            padding: var(--spacing-md);
-            border-left: 4px solid #ddd;
-        }
-        .material-result-card.shortage {
-            border-left-color: var(--danger-color);
-            background: #fff5f5;
-        }
-        .material-result-card.enough {
-            border-left-color: var(--secondary-color);
-            background: #f5fff7;
-        }
-
-        .material-result-card .mrc-header {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            margin-bottom: 10px;
-        }
-        .material-result-card .mrc-icon {
-            font-size: 20px;
-        }
-        .material-result-card .mrc-name {
-            font-size: var(--font-size-md);
-            font-weight: 700;
-            color: #2c3e50;
-        }
-
-        .material-result-card .mrc-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr 1fr;
-            gap: 8px;
-        }
-        .mrc-stat {
-            text-align: center;
-            padding: 8px 4px;
-            background: white;
-            border-radius: var(--radius-sm);
-        }
-        .mrc-stat .mrc-val {
-            font-size: 1.2rem;
-            font-weight: 700;
-            color: #2c3e50;
-            line-height: 1.3;
-        }
-        .mrc-stat .mrc-val.highlight-red {
-            color: var(--danger-color);
-            font-size: 1.4rem;
-        }
-        .mrc-stat .mrc-val.highlight-green {
-            color: var(--secondary-color);
-        }
-        .mrc-stat .mrc-label {
-            font-size: var(--font-size-xs);
-            color: var(--text-tertiary);
-            margin-top: 2px;
-        }
-
-        /* 缺口购买提示条 */
-        .mrc-action {
-            margin-top: 10px;
-            padding: 10px 12px;
-            border-radius: var(--radius-sm);
-            font-size: var(--font-size-sm);
-            font-weight: 600;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        .mrc-action.need-buy {
-            background: #fff0f0;
-            color: #c0392b;
-            border: 1px solid #f5c6cb;
-        }
-        .mrc-action.no-need {
-            background: #f0fff4;
-            color: #27ae60;
-            border: 1px solid #c3e6cb;
-        }
+        /* 材料结果表：一行一种材料（需要 / 拥有 / 缺口 / 购买），提示写在该行下方 */
+        .res-table { width: 100%; border-collapse: collapse; font-size: var(--font-size-sm); font-variant-numeric: tabular-nums; }
+        .res-table th { padding: 0 6px 4px; text-align: right; font-size: var(--font-size-xs); font-weight: 600; color: var(--text-tertiary); }
+        .res-table td { padding: 7px 6px; text-align: right; white-space: nowrap; border-top: 1px solid var(--bg-tertiary); color: var(--text-primary); }
+        .res-table th:first-child, .res-table td:first-child { text-align: left; }
+        .res-table td.rt-name { font-weight: 600; color: #2c3e50; padding-left: 9px; box-shadow: inset 3px 0 0 var(--secondary-color); }
+        .res-table tr.short td.rt-name, .res-table tr.rt-note.short td { box-shadow: inset 3px 0 0 var(--danger-color); }
+        .res-table tr.rt-note td { box-shadow: inset 3px 0 0 var(--secondary-color); }
+        .res-table td.rt-gap { font-weight: 700; color: var(--secondary-color); }
+        .res-table tr.short td.rt-gap { color: var(--danger-color); }
+        .res-table td.rt-buy { font-weight: 700; color: #c0392b; }
+        .res-table td.rt-buy.ok { color: var(--secondary-color); }
+        .res-table td.rt-buy.plan { color: #1a5fb4; }
+        .res-table tr.rt-group td { border-top: none; padding: 10px 6px 2px; font-size: var(--font-size-xs); font-weight: 600; color: var(--text-secondary); box-shadow: none; }
+        .res-table tr.rt-note td { border-top: none; padding: 0 6px 7px 9px; text-align: left; white-space: normal; font-size: var(--font-size-xs); }
+        .rt-note span + span { margin-left: 8px; }
+        .rt-note .muted { color: var(--text-tertiary); }
+        .rt-note .warn { color: #b9770e; font-weight: 600; }
+        .rt-note .bad { color: #c0392b; font-weight: 600; }
+        .rt-note .ok { color: #27ae60; font-weight: 600; }
         /* 购买计划：每种材料 = 售价行 + 计划行（建议 / 计划 / 花费） */
         .plan-hint { font-size: var(--font-size-xs); color: var(--text-tertiary); margin-bottom: 6px; }
         .pkg-item { padding: 6px 0; border-bottom: 1px dashed var(--border-color); }
@@ -808,12 +740,6 @@
             color: var(--text-secondary);
             cursor: pointer;
         }
-        .mrc-action.plan-buy {
-            background: #eef6ff;
-            color: #1a5fb4;
-            border: 1px solid #b8d6fb;
-        }
-        .mrc-action + .mrc-action { margin-top: 6px; }
 
         /* 逐级花费参考表 */
         .step-cost { margin-top: 16px; }
@@ -836,34 +762,27 @@
         .step-table tr.tier-start td { border-top: 1px solid var(--border-color); }
         .step-table tr:nth-child(even) td { background: rgba(0,0,0,0.02); }
 
-        .mrc-action.limit-short {
-            margin-top: 6px;
-            background: #fff8e6;
-            color: #b9770e;
-            border: 1px solid #f5d79e;
-        }
         /* 花销汇总卡片 */
         .cost-summary-card {
             background: linear-gradient(135deg, #4a6fa5, #3a5a80);
             border-radius: var(--radius-md);
-            padding: var(--spacing-lg);
+            padding: 6px 14px;
             color: white;
         }
         .cost-summary-card .cost-row {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 10px 0;
+            gap: 8px;
+            padding: 6px 0;
             border-bottom: 1px solid rgba(255,255,255,0.2);
             font-size: var(--font-size-sm);
         }
-        .cost-summary-card .cost-row:last-child {
-            border-bottom: none;
-            font-size: var(--font-size-lg);
-            font-weight: 700;
-            margin-top: 4px;
-            padding-top: 12px;
-        }
+        .cost-summary-card .cost-sub { margin-left: 6px; font-size: var(--font-size-xs); opacity: 0.75; }
+        .cost-summary-card .cost-total { font-size: var(--font-size-md); font-weight: 700; }
+        .cost-summary-card .cost-balance { border-bottom: none; }
+        .cost-summary-card .cost-balance .ok { color: #8ff0a8; font-weight: 700; }
+        .cost-summary-card .cost-balance .bad { color: #ffb4ab; font-weight: 700; }
         .cost-summary-card .cost-amount {
             font-weight: 700;
         }
@@ -872,13 +791,13 @@
         .char-detail-list {
             display: flex;
             flex-direction: column;
-            gap: 8px;
+            gap: 4px;
         }
         .char-detail-item {
             display: flex;
             align-items: center;
             gap: 10px;
-            padding: 8px 12px;
+            padding: 6px 10px;
             background: var(--bg-secondary);
             border-radius: var(--radius-sm);
             font-size: var(--font-size-sm);
@@ -1623,14 +1542,19 @@
         const jadeTotals = {};
         JADE_MATERIALS.forEach(m => jadeTotals[m.key] = 0);
         let jadeStoneCount = 0;
+        const jadeDetails = [];
         UNITS.forEach(u => {
             const c = parseInt(document.getElementById(`jade-current-${u.id}`).value);
             const t = parseInt(document.getElementById(`jade-target-${u.id}`).value);
             if (!c || !t || c >= t) return;
             jadeStoneCount += JADE_SLOTS_PER_UNIT;
+            const per = {};
+            JADE_MATERIALS.forEach(m => per[m.key] = 0);
             for (let lv = c + 1; lv <= t; lv++) {
-                JADE_MATERIALS.forEach(m => { jadeTotals[m.key] += (m.cost[lv] || 0) * JADE_SLOTS_PER_UNIT; });
+                JADE_MATERIALS.forEach(m => { per[m.key] += (m.cost[lv] || 0) * JADE_SLOTS_PER_UNIT; });
             }
+            JADE_MATERIALS.forEach(m => jadeTotals[m.key] += per[m.key]);
+            jadeDetails.push({ name: u.name, c, t, per });
         });
         const jadeResults = JADE_MATERIALS.map(m => {
             const r = buyPlan(m, jadeTotals[m.key], parseInt(document.getElementById(`jade-owned-${m.key}`).value) || 0);
@@ -1651,125 +1575,51 @@
         // 活动币结余（含神兵 + 玉石礼包花费）
         const coinSurplus = totalCoin - totalCost;
 
-        // ---- 生成结果 HTML ----
-        const targets = charDetails.map(c => `<strong>${c.name}</strong> ${levelNameMap[c.currentLevel]}→${levelNameMap[c.targetLevel]}`).join('　');
+        // ---- 生成结果 HTML（紧凑版：材料表 → 花费 → 升级明细）----
+        const allResults = [...matResults, ...jadeResults];
+        const showWeapon = charDetails.length > 0 || matResults.some(r => r.packages > 0);
+        const showJade = jadeStoneCount > 0 || jadeResults.some(r => r.packages > 0);
+        const groupRow = label => `<tr class="rt-group"><td colspan="5">${label}</td></tr>`;
+        let matRows = '';
+        if (showWeapon) matRows += (showJade ? groupRow('⚔️ 神兵材料') : '') + matResults.map(matRowHTML).join('');
+        if (showJade) matRows += groupRow(`🟢 玉石材料（${jadeStoneCount} 颗）`) + jadeResults.map(matRowHTML).join('');
 
-        const materialCards = matResults.map(r => `
-                        <div class="material-result-card ${r.shortage > 0 ? 'shortage' : 'enough'}">
-                            <div class="mrc-header">
-                                <span class="mrc-icon">${r.m.icon}</span>
-                                <span class="mrc-name">${r.m.name}</span>
-                            </div>
-                            <div class="mrc-grid">
-                                <div class="mrc-stat">
-                                    <div class="mrc-val">${formatNumber(r.need)}</div>
-                                    <div class="mrc-label">需要</div>
-                                </div>
-                                <div class="mrc-stat">
-                                    <div class="mrc-val">${formatNumber(r.owned)}</div>
-                                    <div class="mrc-label">拥有</div>
-                                </div>
-                                <div class="mrc-stat">
-                                    <div class="mrc-val ${r.shortage > 0 ? 'highlight-red' : 'highlight-green'}">${r.shortage > 0 ? formatNumber(r.shortage) : '✓'}</div>
-                                    <div class="mrc-label">缺口</div>
-                                </div>
-                            </div>
-                            ${buyActionHTML(r)}
-                        </div>`).join('');
-
-        const costRows = [...matResults, ...jadeResults].filter(r => r.packages > 0).map(r =>
-            `<div class="cost-row"><span>${r.m.icon} ${r.m.name}礼包${r.custom ? ' 📝' : ''}</span><span class="cost-amount">${r.packages}个 × ${r.pkgPrice}币 = ${formatNumber(r.cost)} 活动币</span></div>`
+        const costRows = allResults.filter(r => r.packages > 0).map(r =>
+            `<div class="cost-row"><span>${r.m.icon} ${r.m.name}${r.custom ? ' 📝' : ''}<span class="cost-sub">${formatNumber(r.packages)}包 × ${r.pkgPrice}</span></span><span class="cost-amount">${formatNumber(r.cost)}</span></div>`
         ).join('');
-        // 按购买方案买完后仍缺的材料（限购不足 / 计划少买）
-        const limitShort = [...matResults, ...jadeResults].filter(r => r.left > 0);
-        const limitShortRows = limitShort.length === 0 ? '' :
-            `<div class="mrc-action limit-short" style="flex-wrap:wrap;">🚫 买完后仍缺：${
-                limitShort.map(r => `<span>${r.m.icon}${r.m.name} <strong>${formatNumber(r.left)}</strong></span>`).join('')}</div>`;
+        // 按购买方案买完后仍缺的材料（限购不足 / 计划少买）—— 用于底部汇总条标记
+        const limitShort = allResults.filter(r => r.left > 0);
 
-        let resultHTML = `
+        // 升级明细：神兵 + 玉石，每件一行（只列非 0 的材料）
+        const matsText = (mats, per) => mats.filter(m => per[m.key] > 0).map(m => `${m.icon}${formatNumber(per[m.key])}`).join(' ');
+        const upRows = [
+            ...charDetails.map(c => ({ name: c.name, path: `${levelNameMap[c.currentLevel]}→${levelNameMap[c.targetLevel]}`, mats: matsText(MATERIALS, c.per) })),
+            ...jadeDetails.map(j => ({ name: j.name, path: `🟢玉石 ${j.c}→${j.t}`, mats: matsText(JADE_MATERIALS, j.per) })),
+        ].map(x => `<div class="char-detail-item"><span class="cd-name">${x.name}</span><span class="cd-path">${x.path}</span><span class="cd-mats">${x.mats}</span></div>`).join('');
+
+        const balanceHTML = coinSurplus >= 0
+            ? `<span class="ok">剩余 ${formatNumber(coinSurplus)} ✅</span>`
+            : `<span class="bad">不足 ${formatNumber(-coinSurplus)} ❌</span>`;
+
+        const resultHTML = `
                 <div class="result-item">
-                    <h4>🎯 升级目标</h4>
-                    <p style="font-size:14px;color:#555;line-height:1.8;">${targets || '无'}</p>
+                    <h4>📦 材料需求</h4>
+                    <table class="res-table">
+                        <thead><tr><th>材料</th><th>需要</th><th>拥有</th><th>缺口</th><th>购买</th></tr></thead>
+                        <tbody>${matRows}</tbody>
+                    </table>
                 </div>
-
                 <div class="result-item">
-                    <h4>📦 材料需求明细</h4>
-                    <div class="material-cards">${materialCards}
-                    </div>
-                </div>
-            `;
-
-        if (charDetails.length > 0) {
-            resultHTML += `
-                    <div class="result-item">
-                        <h4>👤 各角色明细</h4>
-                        <div class="char-detail-list">
-                `;
-            charDetails.forEach(char => {
-                const mats = MATERIALS.map(m => `${m.icon}${formatNumber(char.per[m.key])}`).join(' ');
-                resultHTML += `
-                        <div class="char-detail-item">
-                            <span class="cd-name">${char.name}</span>
-                            <span class="cd-path">${levelNameMap[char.currentLevel]} → ${levelNameMap[char.targetLevel]}</span>
-                            <span class="cd-mats">${mats}</span>
-                        </div>
-                    `;
-            });
-            resultHTML += `
-                        </div>
-                    </div>
-                `;
-        }
-
-        // ---- 玉石结果 ----
-        if (jadeStoneCount > 0) {
-            const jadeCards = jadeResults.map(r => `
-                        <div class="material-result-card ${r.shortage > 0 ? 'shortage' : 'enough'}">
-                            <div class="mrc-header">
-                                <span class="mrc-icon">${r.m.icon}</span>
-                                <span class="mrc-name">${r.m.name}</span>
-                            </div>
-                            <div class="mrc-grid">
-                                <div class="mrc-stat">
-                                    <div class="mrc-val">${formatNumber(r.need)}</div>
-                                    <div class="mrc-label">需要</div>
-                                </div>
-                                <div class="mrc-stat">
-                                    <div class="mrc-val">${formatNumber(r.owned)}</div>
-                                    <div class="mrc-label">拥有</div>
-                                </div>
-                                <div class="mrc-stat">
-                                    <div class="mrc-val ${r.shortage > 0 ? 'highlight-red' : 'highlight-green'}">${r.shortage > 0 ? formatNumber(r.shortage) : '✓'}</div>
-                                    <div class="mrc-label">缺口</div>
-                                </div>
-                            </div>
-                            ${buyActionHTML(r)}
-                        </div>`).join('');
-            resultHTML += `
-                    <div class="result-item">
-                        <h4>🟢 玉石材料需求（共 ${jadeStoneCount} 颗）</h4>
-                        <div class="material-cards">${jadeCards}
-                        </div>
-                    </div>
-                `;
-        }
-
-        // ---- 礼包花费与活动币结余（最终结果，置于最底部）----
-        resultHTML += `
-                <div class="result-item">
-                    <h4>💰 购买花费合计（神兵 + 玉石）</h4>
+                    <h4>💰 购买花费</h4>
                     <div class="cost-summary-card">
                         ${costRows}
-                        <div class="cost-row"><span>📊 合计花费</span><span class="cost-amount">${formatNumber(totalCost)} 活动币</span></div>
+                        <div class="cost-row cost-total"><span>📊 合计</span><span class="cost-amount">${formatNumber(totalCost)} 活动币</span></div>
+                        <div class="cost-row cost-balance"><span>可用 ${formatNumber(totalCoin)}</span>${balanceHTML}</div>
                     </div>
-                    ${limitShortRows}
-                    <div style="margin-top:12px;padding:12px;background:#f8f9fa;border-radius:8px;text-align:center;">
-                        <span style="font-size:14px;color:#555;">可用 <strong style="font-size:1.2rem;color:#2c3e50;">${formatNumber(totalCoin)}</strong> 活动币 →
-                        ${coinSurplus >= 0
-                            ? `<span style="color:#27ae60;font-weight:700;font-size:1.1rem;">剩余 ${formatNumber(coinSurplus)}</span> ✅`
-                            : `<span style="color:#e74c3c;font-weight:700;font-size:1.1rem;">不足 ${formatNumber(Math.abs(coinSurplus))}</span> ❌`}
-                        </span>
-                    </div>
+                </div>
+                <div class="result-item">
+                    <h4>🎯 升级明细</h4>
+                    <div class="char-detail-list">${upRows}</div>
                 </div>
             `;
 
@@ -1852,29 +1702,29 @@
         };
     }
 
-    // 材料卡片底部的购买提示（建议 / 我的计划 / 限购不足）
-    //   文字包在单个 span 内：.mrc-action 是 flex，裸文字会被拆成多段挤压换行
-    function buyActionHTML(r) {
-        const capNote = r.limit !== Infinity ? `，限购 ${r.limit}` : '';
-        if (!r.custom) {
-            if (r.shortage <= 0) return `<div class="mrc-action no-need">✅ 材料充足，无需购买</div>`;
-            let html = '';
-            if (r.packages > 0) {
-                html += `<div class="mrc-action need-buy"><span>⚠️ 需购买 <strong>${r.packages}</strong> 个礼包（${r.pkgSize}个/包${capNote}）</span></div>`;
-            }
-            if (r.left > 0) {
-                html += `<div class="mrc-action limit-short"><span>🚫 限购不足：买满后仍缺 <strong>${formatNumber(r.left)}</strong></span></div>`;
-            }
-            return html;
+    // 材料结果表的一行（+ 可选的提示行）：购买列 = 建议礼包数 / 我的计划 / ✓
+    function matRowHTML(r) {
+        const short = r.shortage > 0;
+        const notes = [];
+        let buy, buyCls = '';
+        if (r.custom) {
+            buy = `📝${formatNumber(r.packages)}包`;
+            buyCls = 'plan';
+            notes.push(`<span class="muted">建议 ${formatNumber(r.suggested)} 包</span>`);
+            if (r.overLimit) notes.push(`<span class="warn">🚫 超出剩余可购 ${r.limit}</span>`);
+            notes.push(r.left > 0
+                ? `<span class="bad">按计划买后仍缺 ${formatNumber(r.left)}</span>`
+                : `<span class="ok">按计划够用${r.extra > 0 ? `，多 ${formatNumber(r.extra)}` : ''}</span>`);
+        } else if (!short) {
+            buy = '';   // 缺口列已显示 ✓，购买列留空
+        } else {
+            buy = r.packages > 0 ? `${formatNumber(r.packages)}包` : '—';
+            if (r.left > 0) notes.push(`<span class="warn">🚫 限购不足，买满后仍缺 ${formatNumber(r.left)}</span>`);
         }
-        let html = `<div class="mrc-action plan-buy"><span>📝 计划购买 <strong>${r.packages}</strong> 个礼包（建议 ${r.suggested}，${r.pkgSize}个/包${capNote}）</span></div>`;
-        if (r.overLimit) {
-            html += `<div class="mrc-action limit-short"><span>🚫 计划超出剩余可购 <strong>${r.limit}</strong> 个</span></div>`;
-        }
-        const extraNote = r.extra > 0 ? `（多出 ${formatNumber(r.extra)}）` : '';
-        html += r.left > 0
-            ? `<div class="mrc-action need-buy"><span>⚠️ 按计划买后仍缺 <strong>${formatNumber(r.left)}</strong></span></div>`
-            : `<div class="mrc-action no-need"><span>✅ 按计划买后够用${extraNote}</span></div>`;
+        const rowCls = short ? 'short' : '';
+        let html = `<tr class="${rowCls}"><td class="rt-name">${r.m.icon}${r.m.name}</td><td>${formatNumber(r.need)}</td><td>${formatNumber(r.owned)}</td>` +
+            `<td class="rt-gap">${short ? formatNumber(r.shortage) : '✓'}</td><td class="rt-buy ${buyCls}">${buy}</td></tr>`;
+        if (notes.length) html += `<tr class="rt-note ${rowCls}"><td colspan="5">${notes.join('')}</td></tr>`;
         return html;
     }
 
