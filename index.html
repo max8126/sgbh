@@ -761,6 +761,18 @@
         }
         .eff-tab.active { border-color: var(--primary-color); background: #eef6ff; color: var(--primary-color); font-weight: 600; }
         .eff-tab-best { display: block; font-size: var(--font-size-xs); font-weight: 400; color: var(--text-tertiary); }
+        .eff-more {
+            display: block;
+            width: 100%;
+            margin-top: 6px;
+            padding: 6px;
+            border: 1px dashed var(--border-color);
+            border-radius: var(--radius-sm);
+            background: transparent;
+            color: var(--primary-color);
+            font-size: var(--font-size-xs);
+            cursor: pointer;
+        }
         .eff-summary { margin-top: 6px; font-size: var(--font-size-xs); color: var(--text-secondary); }
         .eff-summary strong { color: var(--text-primary); }
 
@@ -1174,7 +1186,8 @@
        ===================================================================== */
     const WEAPON_STEP_POWER = 40000;
     function jadeStepPower(toLevel) { return toLevel <= 10 ? 25000 : 37500; }   // 单颗
-    const EFF_STEPS = 15;   // 推荐表显示的步数
+    const EFF_STEPS = 15;   // 推荐表默认显示的步数，也是每次「显示更多」增加的步数
+    const EFF_TAIL = 3;     // 预算用完后再多显示的步数（看看接下来是什么）
 
     // ========== 界面生成 ==========
     // 生成兵种切换标签
@@ -1329,11 +1342,17 @@
             });
             onFieldChange();
         });
-        // 性价比：切换兵种标签（记住选择）
+        // 性价比：切换兵种标签（记住选择）/「显示更多」
         document.getElementById('efficiency').addEventListener('click', e => {
+            if (e.target.closest('[data-eff-more]')) {
+                effExtra += EFF_STEPS;
+                calculateTotal();
+                return;
+            }
             const tab = e.target.closest('[data-eff-group]');
             if (!tab) return;
             effGroup = tab.dataset.effGroup;
+            effExtra = 0;
             try { localStorage.setItem(EFF_GROUP_KEY, effGroup); } catch (err) { /* 忽略 */ }
             calculateTotal();
         });
@@ -1732,32 +1751,33 @@
     // 兵种之间不混排：各兵种的重要程度因人而异（例如刻意放缓某个兵种），预算如何分配由用户决定。
     const EFF_GROUP_KEY = 'sgbh-eff-group';
     let effGroup = (() => { try { return localStorage.getItem(EFF_GROUP_KEY); } catch (e) { return null; } })();
+    let effExtra = 0;       // 当前标签下「显示更多」累加的行数；切换标签时归零
 
-    function effPlan(gears, nextStep, totalCoin) {
+    // 显示的行数 = max(EFF_STEPS, 预算内可完成步数 + EFF_TAIL) + extra（「显示更多」累加）
+    function effPlan(gears, nextStep, totalCoin, extra) {
         const rows = [];
-        let cumCost = 0, cumPower = 0, affordSteps = 0, affordPower = 0, firstRatio = null;
-        // 显示前 EFF_STEPS 步；有预算时继续模拟直到花完，统计预算内可完成的总步数 / 战力
-        for (let k = 0; k < EFF_STEPS || (totalCoin > 0 && cumCost <= totalCoin); k++) {
+        let cumCost = 0, cumPower = 0, affordSteps = 0, affordPower = 0, firstRatio = null, more = true;
+        for (let k = 0; ; k++) {
+            const budgetLeft = totalCoin > 0 && cumCost <= totalCoin;
+            if (!budgetLeft && k >= Math.max(EFF_STEPS, affordSteps + EFF_TAIL) + extra) break;
             let best = null, bestStep = null;
             gears.forEach(g => {
                 if (g.lv >= g.max) return;
                 const st = nextStep(g);
                 if (!best || st.cost / st.power < bestStep.cost / bestStep.power) { best = g; bestStep = st; }
             });
-            if (!best) break;
+            if (!best) { more = false; break; }   // 全部升满
             const ratio = bestStep.cost / bestStep.power * 10000;
             if (firstRatio === null) firstRatio = ratio;
             cumCost += bestStep.cost;
             cumPower += bestStep.power;
             const afford = totalCoin > 0 && cumCost <= totalCoin;
             if (afford) { affordSteps = k + 1; affordPower = cumPower; }
-            if (k < EFF_STEPS) {
-                rows.push(`<tr class="${afford ? 'afford' : ''}"><td class="rt-name">${best.label}<span class="rt-path">${bestStep.path}</span></td>` +
-                    `<td>${formatCoin(bestStep.cost)}</td><td class="rt-ratio">${formatCoin(ratio)}</td><td class="rt-cum">${formatCoin(cumCost)}</td></tr>`);
-            }
+            rows.push(`<tr class="${afford ? 'afford' : ''}"><td class="rt-name">${best.label}<span class="rt-path">${bestStep.path}</span></td>` +
+                `<td>${formatCoin(bestStep.cost)}</td><td class="rt-ratio">${formatCoin(ratio)}</td><td class="rt-cum">${formatCoin(cumCost)}</td></tr>`);
             best.lv++;
         }
-        return { rows, affordSteps, affordPower, firstRatio };
+        return { rows, affordSteps, affordPower, firstRatio, more };
     }
 
     function renderEfficiency(totalCoin) {
@@ -1783,7 +1803,7 @@
                 const j = parseInt(document.getElementById(`jade-current-${u.id}`).value);
                 if (j) gears.push({ label, kind: 'j', lv: j, max: JADE_MAX_LEVEL }); else unset++;
             });
-            return { grp, unset, hasGear: gears.length > 0, ...effPlan(gears, nextStep, totalCoin) };
+            return { grp, unset, hasGear: gears.length > 0, ...effPlan(gears, nextStep, totalCoin, grp.key === effGroup ? effExtra : 0) };
         });
         if (!GROUPS.some(g => g.key === effGroup)) effGroup = GROUPS[0].key;
         const cur = plans.find(pl => pl.grp.key === effGroup);
@@ -1796,13 +1816,14 @@
             body = `<p class="eff-summary">设定${cur.grp.name}神兵 / 玉石的「当前等级」后，这里会推荐升级顺序。</p>`;
         } else {
             const summary = totalCoin > 0
-                ? `若 <strong>${formatNumber(totalCoin)}</strong> 币全部用于${cur.grp.name}：可完成 <strong>${cur.affordSteps}</strong> 步${cur.affordSteps > EFF_STEPS ? `（表中只列前 ${EFF_STEPS} 步）` : '（绿色标记）'}，战力 <strong>+${formatNumber(cur.affordPower)}</strong>`
+                ? `若 <strong>${formatNumber(totalCoin)}</strong> 币全部用于${cur.grp.name}：可完成 <strong>${cur.affordSteps}</strong> 步（绿色标记），战力 <strong>+${formatNumber(cur.affordPower)}</strong>`
                 : '填写「可用活动币」后，会标出买得起的步骤。';
             body = `
             <table class="res-table eff-table">
                 <thead><tr><th>升级</th><th>花费</th><th>每万战力</th><th>累计</th></tr></thead>
                 <tbody>${cur.rows.join('')}</tbody>
             </table>
+            ${cur.more ? `<button type="button" class="eff-more" data-eff-more>显示更多（+${EFF_STEPS}）</button>` : ''}
             <div class="eff-summary">${summary}${cur.unset > 0 ? `　·　${cur.unset} 项未设当前等级，未参与排序` : ''}</div>`;
         }
         document.getElementById('efficiency').innerHTML = `<div class="eff-tabs">${tabs}</div>${body}`;
