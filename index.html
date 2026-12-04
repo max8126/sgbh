@@ -994,7 +994,7 @@
                 <div class="section-title">📈 逐级花费（折合活动币）</div>
                 <div class="step-hint">按上方「材料售价」的 单价÷每包 折算每个材料的价格，不扣除已拥有材料、不受限购影响。</div>
                 <details class="step-details">
-                    <summary>⚔️ 神兵 绿1 → 橙30</summary>
+                    <summary>⚔️ 神兵 未激活 → 橙30</summary>
                     <div class="step-scroll" id="step-cost-weapon"></div>
                 </details>
                 <details class="step-details">
@@ -1141,6 +1141,7 @@
     ];
 
     const levelNameMap = {
+        0: "未激活",
         1: "绿1", 2: "绿2", 3: "绿3", 4: "绿4", 5: "绿5",
         6: "蓝1", 7: "蓝2", 8: "蓝3", 9: "蓝4", 10: "蓝5",
         11: "紫1", 12: "紫2", 13: "紫3", 14: "紫4", 15: "紫5",
@@ -1181,13 +1182,15 @@
 
     /* =====================================================================
        每升 1 级的战力收益（游戏内截图核实，2026-11）
-       · 神兵：6 件相同，每级 攻击 / 防御 各 +1.5%、战力 +40,000，与颜色无关
+       · 神兵：6 件相同，每级 攻击 / 防御 各 +1.5%、战力 +40,000，与颜色无关；
+         0（未激活）→1 例外：+6.5% / +160,000
          （绿5 / 蓝5 / 紫10 / 橙1 / 橙2 / 橙3 均核实）
        · 玉石：收益取决于升到的那一阶的颜色。战力 = 25,000 × 属性%
          绿、蓝 每级 +1%（+25,000）；紫 每级 +1.5%（+37,500）（1 / 5 / 9 / 10 / 11 阶核实）
          橙（16–20）尚未核实，暂按紫计；拿到 15 阶玉石的「下一级」截图后改 JADE_STEP_PCT.橙
        ===================================================================== */
     const WEAPON_STEP_POWER = 40000;
+    const WEAPON_BASE_POWER = 120000;   // 激活（0→1）额外给的基础战力：0→1 共 +160,000 / +6.5%（先锋印核实）
     const JADE_STEP_PCT = { 绿: 1, 蓝: 1, 紫: 1.5, 橙: 1.5 /* 未核实 */ };
     function jadeColor(lv) { return ['绿', '蓝', '紫', '橙'][Math.ceil(lv / 5) - 1]; }
     function jadeStepPower(toLevel) { return 25000 * JADE_STEP_PCT[jadeColor(toLevel)]; }   // 单颗
@@ -1304,10 +1307,10 @@
         document.querySelectorAll('.current-level-select').forEach(select => {
             select.addEventListener('change', function() {
                 const charId = this.id.split('-')[2];
-                const oldLv = prevLevel[this.id] || 0;
-                const newLv = parseInt(this.value) || 0;
+                const oldLv = prevLevel[this.id] ?? -1;
+                const newLv = this.value === '' ? -1 : parseInt(this.value);   // -1 = 未选择；0 = 未激活
                 updateTargetLevelOptions(charId);
-                if (autoDeductEnabled() && oldLv > 0 && newLv > oldLv) autoDeductWeapon(charId, oldLv, newLv);
+                if (autoDeductEnabled() && oldLv >= 0 && newLv > oldLv) autoDeductWeapon(charId, oldLv, newLv);
                 prevLevel[this.id] = newLv;
             });
         });
@@ -1384,12 +1387,12 @@
         currentSelect.appendChild(emptyOption.cloneNode(true));
         targetSelect.appendChild(emptyOption);
 
-        for (let level = 1; level <= MAX_LEVEL; level++) {
+        for (let level = 0; level <= MAX_LEVEL; level++) {
             const option = document.createElement('option');
             option.value = level;
             option.textContent = `${level}-${levelNameMap[level]}`;
             currentSelect.appendChild(option.cloneNode(true));
-            targetSelect.appendChild(option);
+            if (level > 0) targetSelect.appendChild(option);
         }
 
         currentSelect.value = '';
@@ -1403,7 +1406,7 @@
         const targetSelect = document.getElementById(`target-level-${charId}`);
         const currentLevel = parseInt(currentSelect.value);
 
-        if (!currentLevel) {
+        if (isNaN(currentLevel)) {
             targetSelect.disabled = true;
             targetSelect.innerHTML = '';
             const emptyOption = document.createElement('option');
@@ -1423,7 +1426,7 @@
         emptyOption.textContent = '请选择';
         targetSelect.appendChild(emptyOption);
 
-        for (let level = currentLevel; level <= MAX_LEVEL; level++) {
+        for (let level = Math.max(currentLevel, 1); level <= MAX_LEVEL; level++) {
             const option = document.createElement('option');
             option.value = level;
             option.textContent = `${level}-${levelNameMap[level]}`;
@@ -1474,7 +1477,7 @@
     // 记录所有「当前等级」（神兵 + 玉石）的初始数值，作为后续增减的基准
     function initPrevLevels() {
         document.querySelectorAll('.current-level-select, .jade-current-select').forEach(sel => {
-            prevLevel[sel.id] = parseInt(sel.value) || 0;
+            prevLevel[sel.id] = sel.value === '' ? -1 : parseInt(sel.value);
         });
     }
 
@@ -1585,7 +1588,7 @@
             const currentLevel = parseInt(document.getElementById(`current-level-${u.id}`).value);
             const targetLevel = parseInt(document.getElementById(`target-level-${u.id}`).value);
 
-            if (!currentLevel || !targetLevel || currentLevel >= targetLevel) return;
+            if (isNaN(currentLevel) || !targetLevel || currentLevel >= targetLevel) return;
 
             const per = {};
             MATERIALS.forEach(m => per[m.key] = 0);
@@ -1733,7 +1736,7 @@
         // 神兵：cost[lv] = 从 lv-1 升到 lv 的消耗；按颜色分段画分隔线
         const tier = lv => levelNameMap[lv].charAt(0);
         const weaponSteps = [];
-        for (let lv = 2; lv <= MAX_LEVEL; lv++) {
+        for (let lv = 1; lv <= MAX_LEVEL; lv++) {
             const qty = {};
             MATERIALS.forEach(m => { qty[m.key] = m.cost[lv] || 0; });
             weaponSteps.push({ label: `${levelNameMap[lv - 1]}→${levelNameMap[lv]}`, qty, tierStart: lv > 2 && tier(lv - 1) !== tier(lv - 2) });
@@ -1791,7 +1794,7 @@
             const to = g.lv + 1;
             if (g.kind === 'w') {
                 const cost = MATERIALS.reduce((sum, m, i) => sum + (m.cost[to] || 0) * wPrice[i], 0);
-                return { cost, power: WEAPON_STEP_POWER, path: `⚔️${levelNameMap[g.lv]}→${levelNameMap[to]}` };
+                return { cost, power: WEAPON_STEP_POWER + (g.lv === 0 ? WEAPON_BASE_POWER : 0), path: `⚔️${levelNameMap[g.lv]}→${levelNameMap[to]}` };
             }
             const cost = JADE_MATERIALS.reduce((sum, m, i) => sum + (m.cost[to] || 0) * JADE_SLOTS_PER_UNIT * jPrice[i], 0);
             return { cost, power: jadeStepPower(to) * JADE_SLOTS_PER_UNIT, path: `🟢×${JADE_SLOTS_PER_UNIT} ${g.lv}→${to}` };
@@ -1804,7 +1807,7 @@
             UNITS.filter(u => u.group === grp.key).forEach(u => {
                 const label = u.name.split('·').pop();
                 const w = parseInt(document.getElementById(`current-level-${u.id}`).value);
-                if (w) gears.push({ label, kind: 'w', lv: w, max: MAX_LEVEL }); else unset++;
+                if (!isNaN(w)) gears.push({ label, kind: 'w', lv: w, max: MAX_LEVEL }); else unset++;
                 const j = parseInt(document.getElementById(`jade-current-${u.id}`).value);
                 if (j) gears.push({ label, kind: 'j', lv: j, max: JADE_MAX_LEVEL }); else unset++;
             });
