@@ -1199,7 +1199,7 @@
          橙（16–20）尚未核实，暂按紫计；拿到 15 阶玉石的「下一级」截图后改 JADE_STEP_PCT.橙
        ===================================================================== */
     // ---- 比价异常：材料单价偏离常规比价时标出偏贵 / 偏便宜 ----
-    const PRICE_RATIO_TOL = 0.10;                 // 相对几何平均偏离超过 ±10% 即标出
+    const PRICE_RATIO_TOL = 0.10;                 // 相对组内中位数偏离超过 ±10% 即标出
     const PRICE_REF_KEY = 'sgbh-price-ref';       // localStorage：{材料key: 常规单价}
     const PRICE_GROUPS = [                        // 两组互不比较
         { id: 'weapon', mats: MATERIALS },
@@ -1945,16 +1945,16 @@
         PRICE_GROUPS.forEach(g => {
             const ref = groupRef(g);
             const idx = g.mats.map((m, i) => { const u = unitPrice(m); return u > 0 ? u / ref.prices[i] : 0; });
-            const priced = idx.filter(v => v > 0);
+            // 基准 = 中位数（只有 1 种材料变价时只标它，不连带其他）；偶数个取中间两项的几何平均
+            const priced = idx.filter(v => v > 0).sort((a, b) => a - b);
+            const mid = priced.length >> 1;
+            const gm = priced.length % 2 ? priced[mid] : Math.sqrt(priced[mid - 1] * priced[mid]);
             const line = document.getElementById(`ratioline-${g.id}`);
             const flags = [];
             g.mats.forEach((m, i) => {
                 const chip = document.getElementById(`pflag-${m.key}`);
                 let rel = null;
-                if (priced.length >= 2 && idx[i] > 0) {
-                    const gm = Math.exp(priced.reduce((a, v) => a + Math.log(v), 0) / priced.length);
-                    rel = idx[i] / gm;
-                }
+                if (priced.length >= 2 && idx[i] > 0) rel = idx[i] / gm;
                 if (rel !== null && rel > 1 + PRICE_RATIO_TOL) {
                     const pct = Math.round((rel - 1) * 100);
                     chip.innerHTML = `<span class="price-chip dear">偏贵 +${pct}%</span>`;
