@@ -1199,7 +1199,7 @@
          橙（16–20）尚未核实，暂按紫计；拿到 15 阶玉石的「下一级」截图后改 JADE_STEP_PCT.橙
        ===================================================================== */
     // ---- 比价异常：材料单价偏离常规比价时标出偏贵 / 偏便宜 ----
-    const PRICE_RATIO_TOL = 0.10;                 // 相对组内中位数偏离超过 ±10% 即标出
+    const PRICE_RATIO_TOL = 0.005;                // 相对组内中位数的偏离，四舍五入后 ≥1% 即标出（即任何偏离）
     const PRICE_REF_KEY = 'sgbh-price-ref';       // localStorage：{材料key: 常规单价}
     const PRICE_GROUPS = [                        // 两组互不比较
         { id: 'weapon', mats: MATERIALS },
