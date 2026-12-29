@@ -135,6 +135,19 @@
         /* 花销汇总卡片 */
         .step-scroll { max-height: 480px; }
         .step-table th, .step-table td { padding: 5px 8px; }
+        /* 库存可得积分 */
+        .inv-row { display: grid; grid-template-columns: 62px 76px auto minmax(0,1fr); white-space: nowrap; gap: 4px 6px; align-items: center; padding: 4px 0; font-size: var(--font-size-xs); border-bottom: 1px solid var(--bg-tertiary); }
+        .inv-row input { width: 100%; padding: 5px 6px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); font-size: var(--font-size-sm); background: var(--bg-primary); color: var(--text-primary); }
+        .inv-row input:focus { outline: none; border-color: var(--primary-color); }
+        .inv-row .mul { color: var(--text-secondary); text-align: right; }
+        .inv-row .res { text-align: right; font-weight: 600; }
+        .inv-row.total { border-bottom: none; font-weight: 700; font-size: var(--font-size-sm); }
+        .inv-row.total .res { grid-column: 3 / 5; }
+        .inv-row.total .res { color: var(--primary-color); }
+        .inv-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--spacing-sm); gap: 8px; }
+        .inv-head h2 { margin-bottom: 0; }
+        .btn-read { padding: 4px 8px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-secondary); color: var(--text-secondary); font-size: var(--font-size-xs); cursor: pointer; white-space: nowrap; }
+        .inv-hint { font-size: var(--font-size-xs); color: var(--warning-color); margin-bottom: 4px; }
         /* ========== 底部导航栏 ========== */
         .bottom-nav {
             position: fixed;
@@ -199,6 +212,14 @@
             <div class="note">留空 = 不计分。填写后下方表格实时更新。</div>
         </div>
         <div class="card">
+            <div class="inv-head"><h2>库存可得积分</h2><button type="button" class="btn-read" id="btn-read-jade">从计算器读取库存</button></div>
+            <div class="inv-hint" id="inv-hint-jade" style="display:none">未在计算器中填写库存</div>
+                <div class="inv-row"><span>🟢 璞玉</span><input type="number" id="inv-puyu" min="0" step="1" inputmode="numeric" placeholder="0"><span class="mul" id="mul-puyu"></span><span class="res" id="res-puyu"></span></div>
+                <div class="inv-row"><span>🔪 琢玉刀</span><input type="number" id="inv-zhuoyudao" min="0" step="1" inputmode="numeric" placeholder="0"><span class="mul" id="mul-zhuoyudao"></span><span class="res" id="res-zhuoyudao"></span></div>
+                <div class="inv-row total"><span>合计</span><span></span><span></span><span class="res" id="res-total-jade"></span></div>
+            <div class="note">上限：只有整级升级才会消耗材料，配套材料不足或余料不够一级的部分拿不到</div>
+        </div>
+        <div class="card">
             <h2>🟢 玉石 1 → 20 阶（逐级积分）</h2>
             <div class="note" style="margin:0 0 8px">每件神兵 4 颗玉石；各颗等级不同时按「单颗积分」逐颗相加</div>
             <div class="step-scroll" id="jade-table"></div>
@@ -217,6 +238,15 @@
             <div class="note" id="weapon-hint">留空 = 不计分。填写后下方表格实时更新。</div>
         </div>
         <div class="card">
+            <div class="inv-head"><h2>库存可得积分</h2><button type="button" class="btn-read" id="btn-read-weapon">从计算器读取库存</button></div>
+            <div class="inv-hint" id="inv-hint-weapon" style="display:none">未在计算器中填写库存</div>
+                <div class="inv-row"><span>🪵 紫檀木</span><input type="number" id="inv-zitan" min="0" step="1" inputmode="numeric" placeholder="0"><span class="mul" id="mul-zitan"></span><span class="res" id="res-zitan"></span></div>
+                <div class="inv-row"><span>✨ 精金</span><input type="number" id="inv-jingjin" min="0" step="1" inputmode="numeric" placeholder="0"><span class="mul" id="mul-jingjin"></span><span class="res" id="res-jingjin"></span></div>
+                <div class="inv-row"><span>💎 青金石</span><input type="number" id="inv-qingjin" min="0" step="1" inputmode="numeric" placeholder="0"><span class="mul" id="mul-qingjin"></span><span class="res" id="res-qingjin"></span></div>
+                <div class="inv-row total"><span>合计</span><span></span><span></span><span class="res" id="res-total-weapon"></span></div>
+            <div class="note">上限：只有整级升级才会消耗材料，配套材料不足或余料不够一级的部分拿不到</div>
+        </div>
+        <div class="card">
             <h2>⚔️ 神兵 未激活 → 橙30（逐级积分）</h2>
             <div class="step-scroll" id="weapon-table"></div>
         </div>
@@ -228,7 +258,10 @@
     const STORE_KEY = 'sgbh-jiaozhu';
     const DEFAULTS = { puyu: 8675, zhuoyudao: 43375, zitan: 147.5, jingjin: 2949.5, qingjin: 8848.5 };
     const KEYS = Object.keys(DEFAULTS);
+    const MODE_KEYS = { jade: ['puyu', 'zhuoyudao'], weapon: ['zitan', 'jingjin', 'qingjin'] };
+    const CALC_IDS = { puyu: 'jade-owned-puyu', zhuoyudao: 'jade-owned-zhuoyudao', zitan: 'owned-zitan', jingjin: 'owned-jingjin', qingjin: 'owned-qingjin' };
     let mode = 'jade';
+    const fmt1 = n => n.toLocaleString('zh-CN', { maximumFractionDigits: 1 });
     const fmt = n => n.toLocaleString('zh-CN');
     const $ = id => document.getElementById(id);
 
@@ -242,7 +275,7 @@
     function saveStore() {
         try {
             const o = {};
-            KEYS.forEach(k => { o[k] = $('pt-' + k).value; });
+            KEYS.forEach(k => { o[k] = $('pt-' + k).value; o['inv_' + k] = $('inv-' + k).value; });
             o.mode = mode;
             localStorage.setItem(STORE_KEY, JSON.stringify(o));
         } catch (e) {}
@@ -253,7 +286,49 @@
     }
     function filled(k) { return $('pt-' + k).value.trim() !== ''; }
 
+    function invQty(k) {
+        const v = parseFloat($('inv-' + k).value);
+        return isNaN(v) || v < 0 ? 0 : v;
+    }
+    function renderInv() {
+        Object.keys(MODE_KEYS).forEach(m => {
+            let total = 0;
+            MODE_KEYS[m].forEach(k => {
+                const has = filled(k) && !isNaN(parseFloat($('pt-' + k).value));
+                $('mul-' + k).textContent = has ? '× ' + fmt(pts(k)) : '× —';
+                if (has) {
+                    const p = invQty(k) * pts(k);
+                    total += p;
+                    $('res-' + k).textContent = '= ' + fmt1(p);
+                } else {
+                    $('res-' + k).textContent = '= —';
+                }
+            });
+            $('res-total-' + m).textContent = '= ' + fmt1(total);
+        });
+    }
+    // 从计算器读取库存；overwrite=false 时只填空白项。返回读到的项数
+    function readCalc(m, overwrite) {
+        let state = null;
+        try { state = JSON.parse(localStorage.getItem('sgbh-calc-state')); } catch (e) {}
+        let n = 0;
+        if (!state || typeof state !== 'object') return 0;
+        MODE_KEYS[m].forEach(k => {
+            const v = Math.floor(parseFloat(String(state[CALC_IDS[k]]).replace(/,/g, '')));
+            if (!isNaN(v) && v > 0) {
+                n++;
+                if (overwrite || $('inv-' + k).value.trim() === '') $('inv-' + k).value = v;
+            }
+        });
+        return n;
+    }
+    function updateHint(m, read) {
+        const blank = MODE_KEYS[m].every(k => $('inv-' + k).value.trim() === '');
+        $('inv-hint-' + m).style.display = (read === 0 && blank) ? '' : 'none';
+    }
+
     function render() {
+        renderInv();
         const SLOTS = 4;
         const pu = pts('puyu'), zh = pts('zhuoyudao');
         let cum = 0, rows = '';
@@ -293,9 +368,15 @@
 
     function init() {
         const st = loadStore();
-        KEYS.forEach(k => { $('pt-' + k).value = st[k]; });
+        KEYS.forEach(k => { $('pt-' + k).value = st[k]; $('inv-' + k).value = st['inv_' + k] == null ? '' : st['inv_' + k]; });
+        Object.keys(MODE_KEYS).forEach(m => updateHint(m, readCalc(m, false)));
         setMode(st.mode);
-        KEYS.forEach(k => $('pt-' + k).addEventListener('input', () => { saveStore(); render(); }));
+        KEYS.forEach(k => ['pt-', 'inv-'].forEach(pf => $(pf + k).addEventListener('input', () => { saveStore(); render(); })));
+        Object.keys(MODE_KEYS).forEach(m => $('btn-read-' + m).addEventListener('click', () => {
+            const n = readCalc(m, true);
+            updateHint(m, n);
+            saveStore(); render();
+        }));
         ['jade', 'weapon'].forEach(m => $('mode-' + m).addEventListener('click', () => { setMode(m); saveStore(); }));
         const resetKeys = { jade: ['puyu', 'zhuoyudao'], weapon: ['zitan', 'jingjin', 'qingjin'] };
         Object.keys(resetKeys).forEach(m => $('btn-reset-' + m).addEventListener('click', () => {
