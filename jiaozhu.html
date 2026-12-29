@@ -277,6 +277,7 @@
             const o = {};
             KEYS.forEach(k => { o[k] = $('pt-' + k).value; o['inv_' + k] = $('inv-' + k).value; });
             o.mode = mode;
+            o.inv_src = invSrc;
             localStorage.setItem(STORE_KEY, JSON.stringify(o));
         } catch (e) {}
     }
@@ -321,6 +322,14 @@
             }
         });
         return n;
+    }
+    // 计算器库存的「指纹」：与上次读取时不同 = 计算器里库存变了，打开本页时以计算器为准
+    let invSrc = '';
+    function calcSig() {
+        try {
+            const s = JSON.parse(localStorage.getItem('sgbh-calc-state')) || {};
+            return JSON.stringify(KEYS.map(k => s[CALC_IDS[k]] ?? ''));
+        } catch (e) { return ''; }
     }
     function updateHint(m, read) {
         const blank = MODE_KEYS[m].every(k => $('inv-' + k).value.trim() === '');
@@ -369,11 +378,18 @@
     function init() {
         const st = loadStore();
         KEYS.forEach(k => { $('pt-' + k).value = st[k]; $('inv-' + k).value = st['inv_' + k] == null ? '' : st['inv_' + k]; });
-        Object.keys(MODE_KEYS).forEach(m => updateHint(m, readCalc(m, false)));
+        const sig = calcSig(), calcChanged = sig !== (st.inv_src ?? '');
+        Object.keys(MODE_KEYS).forEach(m => updateHint(m, readCalc(m, calcChanged)));
+        invSrc = sig;
         setMode(st.mode);
-        KEYS.forEach(k => ['pt-', 'inv-'].forEach(pf => $(pf + k).addEventListener('input', () => { saveStore(); render(); })));
+        saveStore();
+        KEYS.forEach(k => ['pt-', 'inv-'].forEach(pf => $(pf + k).addEventListener('input', () => {
+            if (pf === 'inv-') Object.keys(MODE_KEYS).forEach(m => { if (MODE_KEYS[m].includes(k)) updateHint(m, 0); });
+            saveStore(); render();
+        })));
         Object.keys(MODE_KEYS).forEach(m => $('btn-read-' + m).addEventListener('click', () => {
             const n = readCalc(m, true);
+            invSrc = calcSig();
             updateHint(m, n);
             saveStore(); render();
         }));
