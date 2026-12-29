@@ -192,8 +192,8 @@
         <div class="card">
             <h2>本期分值（每个材料）</h2>
             <div class="pts-grid">
-                <div class="pts-field"><label for="pt-puyu">🟢 璞玉</label><input type="number" id="pt-puyu" min="0" inputmode="numeric" placeholder="不计分"></div>
-                <div class="pts-field"><label for="pt-zhuoyudao">🔪 琢玉刀</label><input type="number" id="pt-zhuoyudao" min="0" inputmode="numeric" placeholder="不计分"></div>
+                <div class="pts-field"><label for="pt-puyu">🟢 璞玉</label><input type="number" id="pt-puyu" min="0" step="any" inputmode="decimal" placeholder="不计分"></div>
+                <div class="pts-field"><label for="pt-zhuoyudao">🔪 琢玉刀</label><input type="number" id="pt-zhuoyudao" min="0" step="any" inputmode="decimal" placeholder="不计分"></div>
             </div>
             <button type="button" class="btn-reset" id="btn-reset-jade">恢复默认</button>
             <div class="note">留空 = 不计分。填写后下方表格实时更新。</div>
@@ -209,9 +209,9 @@
         <div class="card">
             <h2>本期分值（每个材料）</h2>
             <div class="pts-grid">
-                <div class="pts-field"><label for="pt-zitan">🪵 紫檀木</label><input type="number" id="pt-zitan" min="0" inputmode="numeric" placeholder="不计分"></div>
-                <div class="pts-field"><label for="pt-jingjin">✨ 精金</label><input type="number" id="pt-jingjin" min="0" inputmode="numeric" placeholder="不计分"></div>
-                <div class="pts-field"><label for="pt-qingjin">💎 青金石</label><input type="number" id="pt-qingjin" min="0" inputmode="numeric" placeholder="不计分"></div>
+                <div class="pts-field"><label for="pt-zitan">🪵 紫檀木</label><input type="number" id="pt-zitan" min="0" step="any" inputmode="decimal" placeholder="不计分"></div>
+                <div class="pts-field"><label for="pt-jingjin">✨ 精金</label><input type="number" id="pt-jingjin" min="0" step="any" inputmode="decimal" placeholder="不计分"></div>
+                <div class="pts-field"><label for="pt-qingjin">💎 青金石</label><input type="number" id="pt-qingjin" min="0" step="any" inputmode="decimal" placeholder="不计分"></div>
             </div>
             <button type="button" class="btn-reset" id="btn-reset-weapon">恢复默认</button>
             <div class="note" id="weapon-hint">留空 = 不计分。填写后下方表格实时更新。</div>
@@ -226,7 +226,7 @@
 <script src="data.js"></script>
 <script>
     const STORE_KEY = 'sgbh-jiaozhu';
-    const DEFAULTS = { puyu: 8675, zhuoyudao: 43375, zitan: '', jingjin: '', qingjin: '' };
+    const DEFAULTS = { puyu: 8675, zhuoyudao: 43375, zitan: 147.5, jingjin: 2949.5, qingjin: 8848.5 };
     const KEYS = Object.keys(DEFAULTS);
     let mode = 'jade';
     const fmt = n => n.toLocaleString('zh-CN');
