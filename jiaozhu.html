@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>角逐 · 消耗积分速查</title>
+    <style>
+        :root {
+            --primary-color: #2a8cff;
+            --primary-dark: #1a7ae6;
+            --secondary-color: #32d74b;
+            --danger-color: #ff453a;
+            --warning-color: #ff9f0a;
+            --text-primary: #1d1d1f;
+            --text-secondary: #6e6e73;
+            --text-tertiary: #8e8e93;
+            --bg-primary: #ffffff;
+            --bg-secondary: #f2f2f7;
+            --bg-tertiary: #e5e5ea;
+            --border-color: #c7c7cc;
+            --card-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --spacing-xs: 4px;
+            --spacing-sm: 8px;
+            --spacing-md: 12px;
+            --spacing-lg: 16px;
+            --spacing-xl: 24px;
+            --font-size-xs: 12px;
+            --font-size-sm: 14px;
+            --font-size-md: 16px;
+            --font-size-lg: 18px;
+            --font-size-xl: 20px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif;
+            background-color: var(--bg-secondary);
+            color: var(--text-primary);
+            line-height: 1.5;
+            padding-bottom: 136px; /* 80px原有 + 56px底部导航 */
+            max-width: 100vw;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+            padding: var(--spacing-md);
+        }
+
+        /* 两栏布局（移动端为单列堆叠，桌面端左输入右结果） */
+        .layout { display: block; }
+        .inputs-col, .results-col { min-width: 0; }
+
+        /* 顶部标题栏 */
+        .header {
+            background-color: var(--bg-primary);
+            padding: var(--spacing-lg) var(--spacing-md);
+            margin-bottom: var(--spacing-md);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--card-shadow);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            text-align: center;
+            border-bottom: 3px solid var(--primary-color);
+        }
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 4px;
+        }
+        .header .subtitle {
+            font-size: var(--font-size-sm);
+            color: #7f8c8d;
+        }
+
+
+        /* ========== 本页样式 ========== */
+        .card {
+            background-color: var(--bg-primary);
+            border-radius: var(--radius-md);
+            padding: var(--spacing-md);
+            box-shadow: var(--card-shadow);
+            margin-bottom: var(--spacing-md);
+        }
+        .card h2 { font-size: var(--font-size-md); font-weight: 700; margin-bottom: var(--spacing-sm); }
+        .pts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--spacing-sm) var(--spacing-md); }
+        .pts-field label { display: block; font-size: var(--font-size-xs); color: var(--text-secondary); margin-bottom: 2px; }
+        .pts-field input {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            font-size: var(--font-size-md);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+        }
+        .pts-field input:focus { outline: none; border-color: var(--primary-color); }
+        .btn-reset {
+            margin-top: var(--spacing-md);
+            padding: 6px 14px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            background: var(--bg-secondary);
+            color: var(--text-secondary);
+            font-size: var(--font-size-sm);
+            cursor: pointer;
+        }
+        .note { font-size: var(--font-size-xs); color: var(--text-tertiary); margin-top: 8px; }
+        .mode-switch { display: flex; gap: 0; margin-bottom: var(--spacing-md); background: var(--bg-primary); border-radius: var(--radius-md); box-shadow: var(--card-shadow); overflow: hidden; }
+        .mode-btn { flex: 1; padding: 12px 8px; border: none; background: transparent; font-size: var(--font-size-sm); font-weight: 600; color: var(--text-secondary); cursor: pointer; border-bottom: 3px solid transparent; }
+        .mode-btn.active { color: var(--primary-color); border-bottom-color: var(--primary-color); }
+        .note.warn { color: var(--warning-color); font-weight: 600; }
+        .step-scroll { max-height: 420px; overflow: auto; border: 1px solid var(--border-color); border-radius: var(--radius-sm); }
+        .step-table { width: 100%; border-collapse: collapse; font-size: var(--font-size-xs); white-space: nowrap; }
+        .step-table th, .step-table td { padding: 5px 6px; text-align: right; }
+        .step-table th:first-child, .step-table td:first-child { text-align: left; }
+        .step-table th { position: sticky; top: 0; background: var(--bg-secondary, #f4f5f8); color: var(--text-tertiary); font-weight: 600; }
+        .step-table td.coin { font-weight: 700; color: var(--text-primary); }
+        .step-table td.cum { color: var(--text-tertiary); }
+        .step-table tr.tier-start td { border-top: 1px solid var(--border-color); }
+        .step-table tr:nth-child(even) td { background: rgba(0,0,0,0.02); }
+
+        /* 花销汇总卡片 */
+        .step-scroll { max-height: 480px; }
+        .step-table th, .step-table td { padding: 5px 8px; }
+        /* ========== 底部导航栏 ========== */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 56px;
+            background: var(--bg-primary);
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            z-index: 1000;
+            box-shadow: 0 -2px 12px rgba(0,0,0,0.06);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        .bottom-nav .nav-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            color: var(--text-tertiary);
+            font-size: var(--font-size-xs);
+            font-weight: 500;
+            gap: 3px;
+            transition: color 0.2s;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .bottom-nav .nav-item .nav-icon {
+            font-size: 22px;
+            line-height: 1;
+        }
+        .bottom-nav .nav-item.active {
+            color: var(--primary-color);
+        }
+        .bottom-nav .nav-item.active .nav-icon {
+            color: var(--primary-color);
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>🏆 角逐 · 消耗积分速查</h1>
+        <div class="subtitle">每消耗 1 个材料得分；分值每期可能变化，请按本期填写</div>
+    </div>
+
+    <div class="mode-switch" role="tablist">
+        <button type="button" class="mode-btn" id="mode-jade" data-mode="jade">🟢 玉石日</button>
+        <button type="button" class="mode-btn" id="mode-weapon" data-mode="weapon">⚔️ 神兵日</button>
+    </div>
+
+    <section id="sec-jade">
+        <div class="card">
+            <h2>本期分值（每个材料）</h2>
+            <div class="pts-grid">
+                <div class="pts-field"><label for="pt-puyu">🟢 璞玉</label><input type="number" id="pt-puyu" min="0" inputmode="numeric" placeholder="不计分"></div>
+                <div class="pts-field"><label for="pt-zhuoyudao">🔪 琢玉刀</label><input type="number" id="pt-zhuoyudao" min="0" inputmode="numeric" placeholder="不计分"></div>
+            </div>
+            <button type="button" class="btn-reset" id="btn-reset-jade">恢复默认</button>
+            <div class="note">留空 = 不计分。填写后下方表格实时更新。</div>
+        </div>
+        <div class="card">
+            <h2>🟢 玉石 1 → 20 阶（逐级积分）</h2>
+            <div class="note" style="margin:0 0 8px">每件神兵 4 颗玉石；各颗等级不同时按「单颗积分」逐颗相加</div>
+            <div class="step-scroll" id="jade-table"></div>
+        </div>
+    </section>
+
+    <section id="sec-weapon">
+        <div class="card">
+            <h2>本期分值（每个材料）</h2>
+            <div class="pts-grid">
+                <div class="pts-field"><label for="pt-zitan">🪵 紫檀木</label><input type="number" id="pt-zitan" min="0" inputmode="numeric" placeholder="不计分"></div>
+                <div class="pts-field"><label for="pt-jingjin">✨ 精金</label><input type="number" id="pt-jingjin" min="0" inputmode="numeric" placeholder="不计分"></div>
+                <div class="pts-field"><label for="pt-qingjin">💎 青金石</label><input type="number" id="pt-qingjin" min="0" inputmode="numeric" placeholder="不计分"></div>
+            </div>
+            <button type="button" class="btn-reset" id="btn-reset-weapon">恢复默认</button>
+            <div class="note" id="weapon-hint">留空 = 不计分。填写后下方表格实时更新。</div>
+        </div>
+        <div class="card">
+            <h2>⚔️ 神兵 未激活 → 橙30（逐级积分）</h2>
+            <div class="step-scroll" id="weapon-table"></div>
+        </div>
+    </section>
+</div>
+
+<script src="data.js"></script>
+<script>
+    const STORE_KEY = 'sgbh-jiaozhu';
+    const DEFAULTS = { puyu: 8675, zhuoyudao: 43375, zitan: '', jingjin: '', qingjin: '' };
+    const KEYS = Object.keys(DEFAULTS);
+    let mode = 'jade';
+    const fmt = n => n.toLocaleString('zh-CN');
+    const $ = id => document.getElementById(id);
+
+    function loadStore() {
+        try {
+            const o = JSON.parse(localStorage.getItem(STORE_KEY));
+            if (o && typeof o === 'object') return Object.assign({}, DEFAULTS, o);
+        } catch (e) {}
+        return Object.assign({}, DEFAULTS);
+    }
+    function saveStore() {
+        try {
+            const o = {};
+            KEYS.forEach(k => { o[k] = $('pt-' + k).value; });
+            o.mode = mode;
+            localStorage.setItem(STORE_KEY, JSON.stringify(o));
+        } catch (e) {}
+    }
+    function pts(k) {
+        const v = parseFloat($('pt-' + k).value);
+        return isNaN(v) || v < 0 ? 0 : v;
+    }
+    function filled(k) { return $('pt-' + k).value.trim() !== ''; }
+
+    function render() {
+        const SLOTS = 4;
+        const pu = pts('puyu'), zh = pts('zhuoyudao');
+        let cum = 0, rows = '';
+        for (let f = 1; f < JADE_MAX_LEVEL; f++) {
+            const single = JADE_INC.puyu[f - 1] * pu + JADE_INC.zhuoyudao[f - 1] * zh;
+            const four = single * SLOTS;
+            cum += four;
+            const tier = f > 1 && (f - 1) % 5 === 0;
+            rows += `<tr${tier ? ' class="tier-start"' : ''}><td>${f}→${f + 1}</td><td>${fmt(JADE_INC.puyu[f - 1])}</td><td>${fmt(JADE_INC.zhuoyudao[f - 1])}</td><td class="coin">${fmt(single)}</td><td>${fmt(four)}</td><td class="cum">${fmt(cum)}</td></tr>`;
+        }
+        $('jade-table').innerHTML = `<table class="step-table"><thead><tr><th>升级</th><th>璞玉</th><th>琢玉刀</th><th>单颗积分</th><th>4颗积分</th><th>累计(4颗)</th></tr></thead><tbody>${rows}</tbody></table>`;
+
+        const any = ['zitan', 'jingjin', 'qingjin'].some(filled);
+        const wp = [pts('zitan'), pts('jingjin'), pts('qingjin')];
+        const tierOf = lv => levelNameMap[lv].charAt(0);
+        cum = 0; rows = '';
+        for (let lv = 1; lv <= MAX_LEVEL; lv++) {
+            const c = BASE_LEVEL_DATA[lv];
+            const p = c[0] * wp[0] + c[1] * wp[1] + c[2] * wp[2];
+            cum += p;
+            const tier = lv > 2 && tierOf(lv - 1) !== tierOf(lv - 2);
+            rows += `<tr${tier ? ' class="tier-start"' : ''}><td>${levelNameMap[lv - 1]}→${levelNameMap[lv]}</td><td>${fmt(c[0])}</td><td>${fmt(c[1])}</td><td>${fmt(c[2])}</td><td class="coin">${any ? fmt(p) : '—'}</td><td class="cum">${any ? fmt(cum) : '—'}</td></tr>`;
+        }
+        $('weapon-table').innerHTML = `<table class="step-table"><thead><tr><th>升级</th><th>紫檀木</th><th>精金</th><th>青金石</th><th>积分</th><th>累计</th></tr></thead><tbody>${rows}</tbody></table>`;
+        const h = $('weapon-hint');
+        h.textContent = any ? '留空 = 不计分。填写后下方表格实时更新。' : '请填写本期紫檀木 / 精金 / 青金石的分值（未填写分值，积分与累计暂显示 —）';
+        h.className = any ? 'note' : 'note warn';
+    }
+
+    function setMode(m) {
+        mode = m === 'weapon' ? 'weapon' : 'jade';
+        $('sec-jade').style.display = mode === 'jade' ? '' : 'none';
+        $('sec-weapon').style.display = mode === 'weapon' ? '' : 'none';
+        $('mode-jade').classList.toggle('active', mode === 'jade');
+        $('mode-weapon').classList.toggle('active', mode === 'weapon');
+    }
+
+    function init() {
+        const st = loadStore();
+        KEYS.forEach(k => { $('pt-' + k).value = st[k]; });
+        setMode(st.mode);
+        KEYS.forEach(k => $('pt-' + k).addEventListener('input', () => { saveStore(); render(); }));
+        ['jade', 'weapon'].forEach(m => $('mode-' + m).addEventListener('click', () => { setMode(m); saveStore(); }));
+        const resetKeys = { jade: ['puyu', 'zhuoyudao'], weapon: ['zitan', 'jingjin', 'qingjin'] };
+        Object.keys(resetKeys).forEach(m => $('btn-reset-' + m).addEventListener('click', () => {
+            resetKeys[m].forEach(k => { $('pt-' + k).value = DEFAULTS[k]; });
+            saveStore(); render();
+        }));
+        render();
+    }
+    init();
+</script>
+    <!-- 底部导航栏 -->
+    <nav class="bottom-nav">
+        <a href="index.html" class="nav-item">
+            <span class="nav-icon">🧮</span>
+            <span>计算器</span>
+        </a>
+        <a href="UnionCar.html" class="nav-item">
+            <span class="nav-icon">🚗</span>
+            <span>盟车抽取</span>
+        </a>
+        <a href="jiaozhu.html" class="nav-item active">
+            <span class="nav-icon">🏆</span>
+            <span>角逐</span>
+        </a>
+    </nav>
+</body>
+</html>
